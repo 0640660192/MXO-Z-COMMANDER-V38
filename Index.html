@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MXO Z COMMANDER V38.0 • 8-GAME MULTI-SITE ENGINE</title>
+
+<style>
+:root{
+  --bg:#0b1120; --card:#151e32; --border:#2a3654;
+  --green:#22c55e; --yellow:#eab308; --orange:#f97316; --red:#ef4444;
+  --text:#e2e8f0; --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Arial;
+  display:flex;justify-content:center;align-items:flex-start;
+  min-height:100vh;padding:12px;
+  -webkit-tap-highlight-color:transparent;
+}
+.container{width:100%;max-width:420px;background:var(--card);border-radius:14px;padding:16px;border:1px solid var(--border)}
+
+h1{font-size:15px;text-align:center;color:#60a5fa;margin-bottom:2px;letter-spacing:0.5px}
+.trademark{text-align:center;font-size:12px;color:#94a3b8;margin:4px 0 10px;line-height:1.5;font-weight:500}
+
+/* GAME SELECTOR & PLATFORM BADGE */
+.gameSelector{
+  background:#0f172a;padding:10px;border-radius:10px;margin:10px 0;
+  display:flex;align-items:center;justify-content:space-between;
+  border:1px solid var(--border);flex-wrap:wrap;gap:8px;
+}
+.gameLabel{font-size:13px;color:var(--muted);font-weight:600}
+.gameSelect{
+  background:#1e293b;color:var(--text);border:1px solid var(--border);
+  padding:8px 10px;border-radius:8px;font-size:13px;font-weight:bold;
+  outline:none;cursor:pointer;flex:1;min-width:140px;
+}
+.gameSelect:focus{border-color:#60a5fa}
+.platformBadge{
+  background:#1e293b;color:#fbbf24;border:1px solid #fbbf2444;
+  padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;
+  text-align:center;flex:1;min-width:120px;
+}
+
+.state{
+  text-align:center;font-size:14px;color:var(--muted);min-height:20px;
+  margin:6px 0;font-weight:500;transition:color 0.2s;
+}
+.state.active{color:#22c55e}
+.state.warn{color:#eab308}
+#signalBox{
+  background:#1e293b;padding:12px;border-radius:10px;margin:10px 0;
+  display:none;text-align:center;border:1px solid #334155;
+}
+#signalBox.active{display:block;animation:fadeIn 0.3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+.pred{font-size:26px;font-weight:bold;margin:6px 0;color:#60a5fa;letter-spacing:0.5px}
+.detail{font-size:12px;color:var(--muted);margin-top:4px}
+.rootInfo{font-size:11px;color:#fbbf24;margin-top:2px}
+.siteTag{font-size:11px;color:#22c55e;margin-top:2px;font-weight:600}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+button{
+  padding:12px 8px;border:none;border-radius:10px;font-weight:bold;font-size:14px;
+  cursor:pointer;transition:all 0.15s;user-select:none;
+  -webkit-tap-highlight-color:rgba(255,255,255,0.2);
+  touch-action:manipulation;position:relative;overflow:hidden;
+}
+button:active, button.pressed{transform:scale(0.96);filter:brightness(1.1)}
+
+.lb{background:var(--green);color:#000}
+.hb{background:var(--yellow);color:#000}
+.lp{background:var(--orange);color:#000}
+.hp{background:var(--red);color:#fff}
+.win{background:#16a34a}
+.lose{background:#dc2626}
+.clear{background:#334155;grid-column:span 2}
+
+#buffer{
+  background:#0f172a;padding:8px;border-radius:8px;margin:10px 0;
+  font-family:ui-monospace,monospace;font-size:12px;text-align:center;
+  word-break:break-all;color:var(--muted);
+}
+.stats{display:flex;justify-content:center;gap:10px;margin:10px 0;font-size:12px}
+.stat{background:#1e293b;padding:6px 8px;border-radius:8px;flex:1;text-align:center}
+
+@media(max-width:360px){.container{padding:10px}button{padding:10px 6px;font-size:13px}}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>🚀MXO Z COMMANDER V38.0🚀</h1>
+  <div class="trademark">Engineered by:Mxolisi Camagu<br>Cell no: 0640660192</div>
+
+  <!-- GAME SELECTOR + PLATFORM BADGE -->
+  <div class="gameSelector">
+    <span class="gameLabel">🎮 GAME:</span>
+    <select id="gameSelect" class="gameSelect">      <option value="aviator">Aviator (All Sites)</option>
+      <option value="jetx">JetX (All Sites)</option>
+      <option value="spaceman">Spaceman (All Sites)</option>
+      <option value="aviatrix">Aviatrix (Hollywoodbets)</option>
+      <option value="luckyjet">Lucky Jet (1Win)</option>
+      <option value="skyward">Skyward (Betway)</option>
+      <option value="bigbass">Big Bass Crash (YesPlay)</option>
+      <option value="rocketx">Rocket X (1Win)</option>
+    </select>
+    <div class="platformBadge" id="platformBadge">All Sites</div>
+  </div>
+
+  <div class="state" id="state">Initializing...</div>
+  <div id="cooldownDisplay" style="text-align:center;font-size:12px;color:#f97316;min-height:16px"></div>
+
+  <div id="signalBox">
+    <div id="matchText" style="font-weight:bold;margin:4px 0;font-size:13px"></div>
+    <div class="rootInfo" id="rootInfo"></div>
+    <div class="siteTag" id="siteTag"></div>
+    <div class="pred" id="predText">--</div>
+    <div class="detail" id="detailText"></div>
+  </div>
+
+  <div id="buffer">BUFFER: (empty)</div>
+
+  <div class="stats">
+    <div class="stat">WIN: <span id="winCount">0</span></div>
+    <div class="stat">LOSE: <span id="loseCount">0</span></div>
+    <div class="stat">ACC: <span id="accuracy">0%</span></div>
+  </div>
+
+  <div class="grid">
+    <button id="btnLB" class="lb">LB<br><span id="lbRange">1.00–1.35x</span></button>
+    <button id="btnHB" class="hb">HB<br><span id="hbRange">1.30–1.55x</span></button>
+    <button id="btnLP" class="lp">LP<br><span id="lpRange">1.45–1.75x</span></button>
+    <button id="btnHP" class="hp">HP<br><span id="hpRange">1.70–2.00x</span></button>
+    <button id="btnWin" class="win">✅ WIN</button>
+    <button id="btnLose" class="lose">❌ LOSE</button>
+    <button id="btnClear" class="clear">🔄 CLEAR ALL</button>
+  </div>
+</div>
+
+<script>
+// =========================
+// V38 GAME PROFILES (8 GAMES)
+// Optimized for safe 1.00x–2.30x cashouts
+// =========================
+const gameProfiles = {
+  "aviator": {
+    name: "Aviator", platform: "All Sites",    buckets: { "LB":{min:1.00,max:1.35}, "HB":{min:1.30,max:1.55}, "LP":{min:1.45,max:1.75}, "HP":{min:1.70,max:2.00} },
+    thresholds: {LB:60, HB:66, LP:76, HP:88}
+  },
+  "jetx": {
+    name: "JetX", platform: "All Sites",
+    buckets: { "LB":{min:1.10,max:1.40}, "HB":{min:1.35,max:1.65}, "LP":{min:1.50,max:1.85}, "HP":{min:1.80,max:2.20} },
+    thresholds: {LB:58, HB:64, LP:74, HP:86}
+  },
+  "spaceman": {
+    name: "Spaceman", platform: "All Sites",
+    buckets: { "LB":{min:1.05,max:1.30}, "HB":{min:1.25,max:1.50}, "LP":{min:1.40,max:1.70}, "HP":{min:1.65,max:2.05} },
+    thresholds: {LB:59, HB:65, LP:75, HP:87}
+  },
+  "aviatrix": {
+    name: "Aviatrix", platform: "Hollywoodbets",
+    buckets: { "LB":{min:1.00,max:1.40}, "HB":{min:1.35,max:1.60}, "LP":{min:1.50,max:1.80}, "HP":{min:1.75,max:2.10} },
+    thresholds: {LB:58, HB:64, LP:74, HP:86}
+  },
+  "luckyjet": {
+    name: "Lucky Jet", platform: "1Win",
+    buckets: { "LB":{min:1.10,max:1.45}, "HB":{min:1.40,max:1.70}, "LP":{min:1.60,max:1.95}, "HP":{min:1.85,max:2.25} },
+    thresholds: {LB:57, HB:63, LP:73, HP:85}
+  },
+  "skyward": {
+    name: "Skyward", platform: "Betway",
+    buckets: { "LB":{min:1.05,max:1.35}, "HB":{min:1.30,max:1.60}, "LP":{min:1.50,max:1.85}, "HP":{min:1.75,max:2.15} },
+    thresholds: {LB:58, HB:64, LP:74, HP:86}
+  },
+  "bigbass": {
+    name: "Big Bass Crash", platform: "YesPlay",
+    buckets: { "LB":{min:1.00,max:1.30}, "HB":{min:1.25,max:1.55}, "LP":{min:1.45,max:1.75}, "HP":{min:1.65,max:2.00} },
+    thresholds: {LB:59, HB:65, LP:75, HP:87}
+  },
+  "rocketx": {
+    name: "Rocket X", platform: "1Win",
+    buckets: { "LB":{min:1.15,max:1.50}, "HB":{min:1.45,max:1.75}, "LP":{min:1.65,max:2.00}, "HP":{min:1.90,max:2.30} },
+    thresholds: {LB:57, HB:63, LP:73, HP:85}
+  }
+};
+
+// =========================
+// V37 TREE-ROOT ARCHITECTURE (Unchanged)
+// =========================
+const treeRoots = {
+  "PPP_ROOT": {name:"PPP Root", variants:["PPPBP","PPPBBP","PPPPBBP","PPPPBPP"], weight:0.85, memory:{history:[],streak:0}},
+  "BBP_ROOT": {name:"BBP Root", variants:["BBPBPB","BBPBBP","BBBPBB"], weight:0.72, memory:{history:[],streak:0}},
+  "BPP_ROOT": {name:"BPP Root", variants:["BPPBPB","BPPBBP","BPPBP","BPPBPP"], weight:0.78, memory:{history:[],streak:0}},
+  "PBP_ROOT": {name:"PBP Root", variants:["PBPBPB","PBPBBP","PBPPBPP"], weight:0.75, memory:{history:[],streak:0}},
+  "PBB_ROOT": {name:"PBB Root", variants:["PBBPBPP","PBBPBB"], weight:0.70, memory:{history:[],streak:0}},
+  "PPPP_ROOT": {name:"PPPP Root", variants:["PPPP","PPPPBBP","PPPPBPP"], weight:0.90, memory:{history:[],streak:0}},  "BPB_ROOT": {name:"BPB Root", variants:["BPBPBB","BPBPP"], weight:0.68, memory:{history:[],streak:0}},
+  "PPB_ROOT": {name:"PPB Root", variants:["PPBBP","PPBBPP","PPBPBB"], weight:0.73, memory:{history:[],streak:0}},
+  "BBBB_ROOT": {name:"BBBB Root", variants:["BBBBPBB","BBBB"], weight:0.65, memory:{history:[],streak:0}},
+  "BPBP_ROOT": {name:"BPBP Root", variants:["BPBPBPP","BPBPBB"], weight:0.71, memory:{history:[],streak:0}},
+  "PBBP_ROOT": {name:"PBBP Root", variants:["PBBPBB","PBBPBPP"], weight:0.69, memory:{history:[],streak:0}},
+  "MIXED_ROOT": {name:"Mixed Root", variants:["BPPPBBP","BBPPBBP","PBPPBBP"], weight:0.74, memory:{history:[],streak:0}}
+};
+
+// =========================
+// CORE STATE
+// =========================
+let buffer = [], history = [], active = null, globalCooldown = 0, wins = 0, losses = 0, skipCounter = 0;
+let currentGame = "aviator";
+const MIN_TRIGGER_SCORE = 55;
+const MIN_BUFFER_LENGTH = 5;
+const MIN_SKIPS_BETWEEN_TRIGGERS = 3;
+
+// =========================
+// 🧠 ADAPTIVE LEARNING (Per Game + Per Root)
+// =========================
+let seqMemory = {};
+function loadMemory(){
+  try{
+    const saved = localStorage.getItem('mxo_v38_memory');
+    if(saved) seqMemory = JSON.parse(saved);
+  }catch(e){ seqMemory = {}; }
+}
+function saveMemory(){
+  try{ localStorage.setItem('mxo_v38_memory', JSON.stringify(seqMemory)); }catch(e){}
+}
+function initMemoryForRoot(rootKey){
+  if(!seqMemory[currentGame]) seqMemory[currentGame] = {};
+  if(!seqMemory[currentGame][rootKey]){
+    seqMemory[currentGame][rootKey] = { history: [], lastCoeff: 0, streak: 0, lastResult: null };
+  }
+}
+
+function getAdaptiveCoefficient(rootKey, bucket, baseScore){
+  const game = gameProfiles[currentGame];
+  const r = game.buckets[bucket];
+  
+  const baseCoeff = r.min + ((Math.max(55, Math.min(100, baseScore)) - 55) / 45) * (r.max - r.min);
+  
+  initMemoryForRoot(rootKey);
+  let mem = seqMemory[currentGame][rootKey];
+  let recent = mem.history.slice(-4);
+  let adj = 0;
+  
+  if(recent.length > 0){
+    let last = recent[recent.length-1];    let prev = recent.length > 1 ? recent[recent.length-2] : null;
+    
+    if(last.result === 'win'){
+      adj = (prev?.result === 'win') ? 0.07 : -0.04;
+    } else {
+      adj = (prev?.result === 'lose') ? -0.05 : -0.03;
+    }
+    
+    if(last.result === 'win' && recent.filter(x=>x.result==='lose').length >= 1){
+      adj = 0.08;
+    }
+  }
+  
+  let finalCoeff = baseCoeff + adj;
+  finalCoeff = Math.max(r.min, Math.min(r.max, finalCoeff));
+  
+  mem.lastCoeff = finalCoeff;
+  saveMemory();
+  
+  return finalCoeff.toFixed(2) + "x";
+}
+
+// =========================
+// 🌳 TREE-ROOT MATCHING ENGINE
+// =========================
+function findTreeMatch(bufferStr){
+  const sortedRoots = Object.entries(treeRoots).sort((a,b) => b[1].weight - a[1].weight);
+  
+  for(let [rootKey, rootData] of sortedRoots){
+    for(let variant of rootData.variants){
+      if(bufferStr.endsWith(variant)){
+        return {
+          root: rootKey,
+          rootName: rootData.name,
+          pattern: variant,
+          score: variant.length >= 7 ? 28 : variant.length >= 6 ? 24 : 18,
+          weight: rootData.weight
+        };
+      }
+    }
+  }
+  
+  let last4 = bufferStr.slice(-4);
+  let last3 = bufferStr.slice(-3);
+  
+  for(let [rootKey, rootData] of sortedRoots){
+    for(let variant of rootData.variants){
+      if(variant.endsWith(last4) || variant.endsWith(last3)){
+        return {
+          root: rootKey,          rootName: rootData.name,
+          pattern: variant,
+          score: 12,
+          weight: rootData.weight
+        };
+      }
+    }
+  }
+  
+  return null;
+}
+
+// =========================
+// INPUT HANDLER
+// =========================
+function add(b){
+  try{
+    if(buffer.length >= 14) buffer.shift();
+    buffer.push(b); history.push(b);
+    if(globalCooldown > 0){ globalCooldown--; updateCooldown(); render(); return; }
+    if(skipCounter < MIN_SKIPS_BETWEEN_TRIGGERS && active){ skipCounter++; render(); return; }
+    scan(); render();
+  }catch(err){ console.error("add() error:", err); }
+}
+
+// =========================
+// SCAN ENGINE
+// =========================
+function scan(){
+  try{
+    if(buffer.length < MIN_BUFFER_LENGTH){ setState(`Collecting data... ${buffer.length}/${MIN_BUFFER_LENGTH}`); return; }
+    
+    let bpBuffer = buffer.map(x => x.includes('P') ? 'P' : 'B');
+    let bufferStr = bpBuffer.join("");
+    
+    let match = findTreeMatch(bufferStr);
+    
+    if(!match || match.score < 10){ 
+      if(active && globalCooldown <= 0){ active = null; hide(); setState("Scanning sequences..."); } 
+      return; 
+    }
+
+    let score = 50 + match.score;
+    let P = buffer.filter(x=>x.includes('P')).length;
+    let B = buffer.filter(x=>x.includes('B')).length;
+    let total = P + B || 1;
+    let pRatio = P / total;
+    
+    if(pRatio >= 0.70) score += 14; 
+    else if(pRatio >= 0.55) score += 7;     else if(pRatio <= 0.30) score += 4;
+    
+    let last4 = bpBuffer.slice(-4).join("");
+    if(last4 === "PPPP") score += 10; 
+    if(last4.includes("PPP")) score += 5; 
+    if(last4.includes("BBB")) score -= 6;
+    
+    let recentP = history.slice(-8).filter(x=>x.includes('P')).length;
+    if(recentP >= 6) score += 4;
+    
+    score = Math.max(55, Math.min(100, score));
+    
+    const game = gameProfiles[currentGame];
+    if(score < game.thresholds.LB){ setState(`Analyzing... (${score}/${game.thresholds.LB})`); return; }
+
+    let bucket;
+    if(score >= game.thresholds.HP) bucket = "HP";
+    else if(score >= game.thresholds.LP) bucket = "LP";
+    else if(score >= game.thresholds.HB) bucket = "HB";
+    else bucket = "LB";
+
+    let coef = getAdaptiveCoefficient(match.root, bucket, score);
+    active = { 
+      root: match.root, 
+      rootName: match.rootName,
+      pattern: match.pattern, 
+      score, coef, bucket, 
+      triggerRound: history.length 
+    };
+    skipCounter = 0; show(active);
+  }catch(err){ console.error("scan() error:", err); }
+}
+
+// =========================
+// DISPLAY FUNCTIONS
+// =========================
+function show(a){
+  try{
+    document.getElementById("signalBox").classList.add("active");
+    document.getElementById("matchText").innerHTML = `🎯 ${a.pattern} (${a.pattern.length} chars)`;
+    document.getElementById("rootInfo").innerHTML = `🌳 ${a.rootName} • EXACT MATCH`;
+    document.getElementById("siteTag").innerHTML = `📍 ${gameProfiles[currentGame].platform}`;
+    document.getElementById("predText").innerText = a.coef;
+    document.getElementById("detailText").innerText = `Bucket: ${a.bucket} | Confidence: ${a.score}/100 | CASHOUT HERE`;
+    setState("🔥 ACTIVE SIGNAL");
+  }catch(err){ console.error("show() error:", err); }
+}
+function hide(){ try{ document.getElementById("signalBox").classList.remove("active"); }catch(e){} }
+function setState(t){ 
+  try{    const el = document.getElementById("state"); 
+    if(el){
+      el.innerText = t; 
+      el.className = "state" + (t.includes("ACTIVE") ? " active" : t.includes("Analyzing") ? " warn" : "");
+    }
+  }catch(e){ console.error("setState() error:", e); }
+}
+function updateCooldown(){ 
+  try{
+    const el = document.getElementById("cooldownDisplay"); 
+    if(el) el.innerText = globalCooldown > 0 ? `⏳ Cooldown: ${globalCooldown} rounds` : "";
+  }catch(e){}
+}
+
+function result(r){
+  try{
+    if(r==="win") wins++; else losses++; updateStats();
+    
+    if(active){
+      initMemoryForRoot(active.root);
+      let mem = seqMemory[currentGame][active.root];
+      
+      let lastNum = parseFloat(active.coef.replace('x',''));
+      
+      mem.history.push({ coeff: lastNum, result: r });
+      if(mem.history.length > 20) mem.history.shift();
+      mem.lastResult = r;
+      mem.streak = (mem.lastResult === r) ? (mem.streak || 1) + 1 : 1;
+      
+      saveMemory();
+      
+      globalCooldown = Math.floor(Math.random()*4) + 3;
+      active = null; hide(); updateCooldown(); setState("✅ Logged • Cooldown active"); skipCounter = 0;
+    }
+  }catch(err){ console.error("result() error:", err); }
+}
+
+function updateStats(){
+  try{
+    const winEl = document.getElementById("winCount");
+    const loseEl = document.getElementById("loseCount");
+    const accEl = document.getElementById("accuracy");
+    if(winEl) winEl.innerText = wins;
+    if(loseEl) loseEl.innerText = losses;
+    if(accEl){
+      let tot = wins + losses;
+      accEl.innerText = tot > 0 ? Math.round((wins/tot)*100) + "%" : "0%";
+    }
+  }catch(e){ console.error("updateStats() error:", e); }
+}
+function render(){
+  try{
+    const bufEl = document.getElementById("buffer");
+    if(!bufEl) return;
+    const display = buffer.map((x,i) => {
+      const bp = x.includes('P') ? 'P' : 'B';
+      return `<span style="display:inline-block;padding:2px 5px;margin:1px;border-radius:4px;background:${x.includes('P')?'#f9731622':'#22c55e22'};color:${x.includes('P')?'#f97316':'#22c55e'}">${bp}</span>`;
+    }).join(" ");
+    bufEl.innerHTML = `📊 BUFFER: ${display || "—"}`;
+    if(active && skipCounter < MIN_SKIPS_BETWEEN_TRIGGERS) setState(`⏳ Skip spacing: ${MIN_SKIPS_BETWEEN_TRIGGERS - skipCounter} more...`);
+  }catch(err){ console.error("render() error:", err); }
+}
+
+function clearAll(){ 
+  try{
+    buffer=[]; history=[]; active=null; globalCooldown=0; skipCounter=0; wins=0; losses=0;
+    if(seqMemory[currentGame]) seqMemory[currentGame] = {};
+    try{ localStorage.setItem('mxo_v38_memory', JSON.stringify(seqMemory)); }catch(e){}
+    hide(); updateCooldown(); setState("🔄 Reset • Memory Cleared"); render(); updateStats(); 
+  }catch(err){ console.error("clearAll() error:", err); }
+}
+
+// =========================
+// GAME SELECTOR HANDLER
+// =========================
+function switchGame(game){
+  currentGame = game;
+  const profile = gameProfiles[game];
+  
+  // Update UI ranges
+  document.getElementById("lbRange").innerText = `${profile.buckets.LB.min.toFixed(2)}–${profile.buckets.LB.max.toFixed(2)}x`;
+  document.getElementById("hbRange").innerText = `${profile.buckets.HB.min.toFixed(2)}–${profile.buckets.HB.max.toFixed(2)}x`;
+  document.getElementById("lpRange").innerText = `${profile.buckets.LP.min.toFixed(2)}–${profile.buckets.LP.max.toFixed(2)}x`;
+  document.getElementById("hpRange").innerText = `${profile.buckets.HP.min.toFixed(2)}–${profile.buckets.HP.max.toFixed(2)}x`;
+  
+  // Update platform badge & signal tag
+  document.getElementById("platformBadge").innerText = profile.platform;
+  document.getElementById("siteTag").innerHTML = `📍 ${profile.platform}`;
+  
+  // Clear active signal
+  if(active){ active = null; hide(); }
+  setState(`🎮 Switched to ${profile.name}`);
+  
+  console.log(`🎮 Game switched to: ${profile.name} (${profile.platform})`);
+}
+
+// =========================
+// BUTTON BINDING
+// =========================function bindButton(id, handler, label){
+  try{
+    const btn = document.getElementById(id);
+    if(!btn){ console.error(`❌ Button #${id} not found!`); return false; }
+    
+    const press = (e) => { e.preventDefault(); e.stopPropagation(); btn.classList.add('pressed'); };
+    const release = (e) => { e.preventDefault(); e.stopPropagation(); btn.classList.remove('pressed'); handler(); };
+    
+    btn.addEventListener('touchstart', press, {passive: false});
+    btn.addEventListener('touchend', release, {passive: false});
+    btn.addEventListener('touchcancel', () => btn.classList.remove('pressed'));
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', () => btn.classList.remove('pressed'));
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); handler(); });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    
+    return true;
+  }catch(err){ console.error(`bindButton(${label}) error:`, err); return false; }
+}
+
+// =========================
+// INITIALIZATION
+// =========================
+function init(){
+  try{
+    loadMemory();
+    console.log("🚀 MXO Z COMMANDER V38.0 Starting...");
+    console.log(`🌳 ${Object.keys(treeRoots).length} tree-roots loaded`);
+    console.log(`🎮 ${Object.keys(gameProfiles).length} games available`);
+    console.log(`🧠 Memory loaded for ${Object.keys(seqMemory).length} games`);
+    
+    const gameSelect = document.getElementById("gameSelect");
+    gameSelect.addEventListener('change', (e) => switchGame(e.target.value));
+    
+    const btns = [
+      {id: 'btnLB', fn: ()=>add('LB'), lbl: 'LB'},
+      {id: 'btnHB', fn: ()=>add('HB'), lbl: 'HB'},
+      {id: 'btnLP', fn: ()=>add('LP'), lbl: 'LP'},
+      {id: 'btnHP', fn: ()=>add('HP'), lbl: 'HP'},
+      {id: 'btnWin', fn: ()=>result('win'), lbl: 'WIN'},
+      {id: 'btnLose', fn: ()=>result('lose'), lbl: 'LOSE'},
+      {id: 'btnClear', fn: clearAll, lbl: 'CLEAR'}
+    ];
+    
+    let ok = 0;
+    btns.forEach(b => { if(bindButton(b.id, b.fn, b.lbl)) ok++; });
+    
+    console.log(`✅ ${ok}/7 buttons bound`);
+        // Init first game UI
+    switchGame("aviator");
+    render(); updateStats();
+    setState("✅ Ready • Tap buttons to start");
+  }catch(err){
+    console.error("💥 Init error:", err);
+    setState("⚠️ Init error: " + err.message);
+  }
+}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  setTimeout(init, 100);
+}
+
+window.onerror = function(msg, url, line){
+  console.error("Global error:", msg, "Line:", line);
+  setState("⚠️ Error (check console)");
+  return false;
+};
+</script>
+
+</body>
+</html>index.html
